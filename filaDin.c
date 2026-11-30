@@ -81,13 +81,13 @@ int removeFila(Fila *fila) {
     }
 
     ElementoFila* no = fila->inicio;
-    fila->inicio = fila->final->proximo;
+    fila->inicio = no->proximo;
     free(no);
 
-    if (filaVazia(fila)) {
+    fila->quantidade--;
+    if (fila->inicio == NULL) {
         fila->final = NULL;
     }
 
-    fila->quantidade--;
     return 1;
 }

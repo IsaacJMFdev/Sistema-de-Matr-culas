@@ -6,6 +6,8 @@
 #include "arvoreBinaria.h"
 #include "filaDin.h"
 #include "filaPrioridade.h"
+#include "pilhaDin.h"
+#include "listaDupla.h"
 
 #define TABLE_SIZE 11
 
@@ -163,6 +165,11 @@ void registrarUrgencia(FilaPrio* filaAlunosPrio, ArvBin* arvoreMatriculas, Hash*
     printf("Digite a prioridade do aluno: ");
     scanf("%d", &prioridade);
 
+    if (prioridade < 1 || prioridade > 5) {
+        printf("Prioridade inválida. Informe um valor de 1 a 5.\n");
+        return;
+    }
+
     limparTela();
 
     if(consulta_ArvBin(arvoreMatriculas, matricula)) {
@@ -187,12 +194,75 @@ void registrarUrgencia(FilaPrio* filaAlunosPrio, ArvBin* arvoreMatriculas, Hash*
     }
 }
 
+// 7.
+void atenderProximo(FilaPrio* filaAlunosPrio, Fila* filaAlunos, Pilha* pilhaRequerimentos) {
+    char nome[30];
+    Aluno proximoAluno;
+
+    if (!estaVazia_FilaPrio(filaAlunosPrio)) {
+        if (consulta_FilaPrio(filaAlunosPrio, nome) && remove_FilaPrio(filaAlunosPrio))
+            printf("Urgência atendida no balcão: %s.\n", nome);
+        else
+            printf("Não foi possível atender a urgência.\n");
+        return;
+    }
+
+    if (!consultaFila(filaAlunos, &proximoAluno)) return;
+
+    if (!insere_Pilha(pilhaRequerimentos, proximoAluno)) {
+        printf("Não foi possível registrar o requerimento; o aluno permanece na fila.\n");
+        return;
+    }
+
+    removeFila(filaAlunos);
+    printf("Atendimento registrado para %s; requerimento aguardando despacho.\n", proximoAluno.nome);
+}
+
+// 8.
+void despacharRequerimento(Pilha* pilhaRequerimentos, Lista* atendimentosConcluidos) {
+    Aluno aluno;
+
+    if (!acessa_topo_Pilha(pilhaRequerimentos, &aluno)) {
+        printf("Não há requerimentos aguardando despacho.\n");
+        return;
+    }
+
+    if (!insere_lista_final(atendimentosConcluidos, aluno)) {
+        printf("Não foi possível concluir o despacho; o requerimento continua na pilha.\n");
+        return;
+    }
+
+    remove_Pilha(pilhaRequerimentos);
+    printf("Requerimento de %s despachado.\n", aluno.nome);
+}
+
+// 9.
+void relatorio(Lista* atendimentosConcluidos) {
+    int quantidade = tamanho_lista(atendimentosConcluidos);
+    Aluno aluno;
+
+    printf("===== Atendimentos concluídos =====\n");
+    if (quantidade == 0) {
+        printf("Nenhum atendimento concluído.\n");
+        return;
+    }
+
+    for (int pos = 0; pos < quantidade; pos++) {
+        if (busca_lista_pos(atendimentosConcluidos, pos, &aluno))
+            printf("%d. %s (matrícula %d)\n", pos + 1, aluno.nome, aluno.matricula);
+    }
+}
+
 // 0.
-void freeAll(Hash* tabelaAlunos, ArvBin*arvoreMatriculas, Fila* filaAlunos, FilaPrio* filaAlunosPrio) {
+void freeAll(Hash* tabelaAlunos, ArvBin* arvoreMatriculas, Fila* filaAlunos,
+             FilaPrio* filaAlunosPrio, Pilha* pilhaRequerimentos,
+             Lista* atendimentosConcluidos) {
     liberarHash(tabelaAlunos);
     libera_ArvBin(arvoreMatriculas);
     liberaFila(filaAlunos);
     libera_FilaPrio(filaAlunosPrio);
+    libera_Pilha(pilhaRequerimentos);
+    libera_lista(atendimentosConcluidos);
 }
 
 int main(){
@@ -200,6 +270,8 @@ int main(){
     ArvBin* arvoreMatriculas = cria_ArvBin();
     Fila* filaAlunos = criaFila();
     FilaPrio* filaAlunosPrio = cria_FilaPrio();
+    Pilha* pilhaRequerimentos = cria_Pilha();
+    Lista* atendimentosConcluidos = cria_lista();
 
     int opcao;
     int* pointerOpcao = &opcao;
@@ -208,32 +280,54 @@ int main(){
         menu(pointerOpcao);
         switch (opcao) {
             case 1:
+                limparTela();        
                 cadastroAluno(tabelaAlunos, arvoreMatriculas);
                 break;
 
             case 2:
+                limparTela();
                 consultaAluno(tabelaAlunos);
                 break;
 
             case 3:
+                limparTela();
                 listarMatriculasAtivas(arvoreMatriculas);
                 break;
 
             case 4:
+                limparTela();
                 trancarMatricula(arvoreMatriculas);
                 break;
 
             case 5:
+                limparTela();
                 chegadaParaAtendimento(filaAlunos, arvoreMatriculas, tabelaAlunos);
                 break;
 
             case 6:
+                limparTela();
                 registrarUrgencia(filaAlunosPrio, arvoreMatriculas, tabelaAlunos);
+                break;
+
+            case 7:
+                limparTela();
+                atenderProximo(filaAlunosPrio, filaAlunos, pilhaRequerimentos);
+                break;
+
+            case 8:
+                limparTela();
+                despacharRequerimento(pilhaRequerimentos, atendimentosConcluidos);
+                break;
+
+            case 9:
+                limparTela();
+                relatorio(atendimentosConcluidos);
                 break;
 
             case 0:
                 limparTela();
-                freeAll(tabelaAlunos, arvoreMatriculas, filaAlunos, filaAlunosPrio);
+                freeAll(tabelaAlunos, arvoreMatriculas, filaAlunos, filaAlunosPrio,
+                        pilhaRequerimentos, atendimentosConcluidos);
                 printf("Fechando programa...\n");
                 break;
             

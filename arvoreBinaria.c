@@ -14,6 +14,7 @@ ArvBin* cria_ArvBin() {
         *raiz = NULL;
         return raiz;
     }
+    return NULL;
 }
 
 static void liberaNo(struct NO* no) {
